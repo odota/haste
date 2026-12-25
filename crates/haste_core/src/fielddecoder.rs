@@ -128,7 +128,9 @@ mod decoders {
 
     make_decode_vector_fn!(decode_vector3_coord, Vector3, |_fd, _ctx, br| br.read_bitcoord());
     make_decode_vector_fn!(decode_vector3_no_scale, Vector3, |_fd, _ctx, br| br.read_bitfloat());
-    make_decode_vector_fn!(decode_vector3_normal, Vector3, |_fd, _ctx, br| br.read_bitnormal());
+    pub fn decode_vector3_normal(_fd: &Fd, _ctx: &mut Ctx, br: &mut Br) -> FieldValue {
+        Vector3(br.read_bitvec3normal())
+    }
     make_decode_vector_fn!(decode_vector3_tick_count, Vector3, |_fd, ctx, br| br.read_uvarint32() as f32 * ctx.tick_interval);
     make_decode_vector_fn!(decode_vector3_quantized, Vector3, |fd, _ctx, br| fd.quantized_float.decode(br));
 
