@@ -233,7 +233,7 @@ impl Entity {
         &mut self,
         field_decode_ctx: &mut FieldDecoderContext,
         br: &mut BitReader,
-        fps: &mut [FieldPath],
+        fps: &mut Vec<FieldPath>,
     ) -> Result<(), BitReaderOverflowError> {
         // eprintln!("-- {:?}", self.serializer.serializer_name);
 

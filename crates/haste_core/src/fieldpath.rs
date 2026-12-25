@@ -630,7 +630,7 @@ fn build_fieldop_hierarchy() -> Node<FieldOp> {
 
 static FIELDOP_HIERARCHY: LazyLock<Node<FieldOp>> = LazyLock::new(|| build_fieldop_hierarchy());
 
-pub(crate) fn read_field_paths(br: &mut BitReader, fps: &mut [FieldPath]) -> usize {
+pub(crate) fn read_field_paths(br: &mut BitReader, fps: &mut Vec<FieldPath>) -> usize {
     // NOTE: majority of field path reads are shorter then 32 (but some are beyond thousand).
 
     // it is more efficient to walk huffman tree, then to do static lookups by first accumulating
@@ -667,10 +667,12 @@ pub(crate) fn read_field_paths(br: &mut BitReader, fps: &mut [FieldPath]) -> usi
             if fp.finished {
                 return i;
             }
+            if i == fps.len() {
+                fps.resize(fps.len() * 2, FieldPath::default());
+            }
             fps[i] = fp.clone();
 
             i += 1;
-            assert!(i <= fps.len());
 
             &FIELDOP_HIERARCHY
         } else {
