@@ -270,15 +270,12 @@ impl Entity {
                     if field.is_dynamic_array() {
                         field = field.get_child_unchecked(0);
                         debug_assert!(field.send_node.is_none());
-                        // NOTE: it's sort of weird to hash index, yup. but it simplifies things
-                        // when "user" builds a key that has numbers / it makes it so that there's
-                        // no need to check whether part of a key needs to be hashed or not - just
-                        // hash all parts.
-                        //
-                        // TODO(blukai): does indexing actually work?
-                        //   cause here we're adding A NUMBER to hash,
-                        //   BUT fkey_from_path accepts only &str.
-                        //   this doesn't make sense, does it?
+                        field_key = fxhash::add_u64_to_hash(
+                            field_key,
+                            fxhash::add_u64_to_hash(0, fp.get_unchecked(i) as u64),
+                        );
+                    } else if field.is_fixed_array() {
+                        field = field.get_child_unchecked(fp.get_unchecked(i));
                         field_key = fxhash::add_u64_to_hash(
                             field_key,
                             fxhash::add_u64_to_hash(0, fp.get_unchecked(i) as u64),

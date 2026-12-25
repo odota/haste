@@ -148,12 +148,16 @@ impl FlattenedSerializerField {
         //   each component needs to be hashed separately, to be consistent with what
         //   `fkey_from_path` does.
         let send_node = match field.send_node_sym.map(resolve_sym) {
-            Some(send_node) if !send_node.is_empty() => {
+            Some(send_node) if !send_node.is_empty() && send_node != "(root)" => {
                 let mut ret: [Option<Symbol>; MAX_SEND_NODE_PARTS] = array::from_fn(|_| None);
-                for (i, part) in send_node.split('.').enumerate() {
+                for (i, part) in send_node
+                    .split('.')
+                    .filter(|&p| !p.is_empty() && p != "(root)")
+                    .enumerate()
+                {
                     ret[i] = Some(Symbol::from(part));
                 }
-                Some(ret)
+                if ret[0].is_some() { Some(ret) } else { None }
             }
             _ => None,
         };
@@ -207,6 +211,14 @@ impl FlattenedSerializerField {
             .special_descriptor
             .as_ref()
             .is_some_and(|sd| sd.is_dynamic_array())
+    }
+
+    #[inline(always)]
+    pub fn is_fixed_array(&self) -> bool {
+        matches!(
+            self.metadata.special_descriptor,
+            Some(FieldSpecialDescriptor::FixedArray { .. })
+        )
     }
 }
 
