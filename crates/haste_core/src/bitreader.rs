@@ -21,10 +21,12 @@ pub struct BitReader<'a> {
 impl<'a> Drop for BitReader<'a> {
     #[inline]
     fn drop(&mut self) {
-        assert!(
-            self.did_check_overflow,
-            "when you are done reading, you must call `is_overflowed` to ensure that there were no out of bounds reads"
-        );
+        if !std::thread::panicking() {
+            assert!(
+                self.did_check_overflow,
+                "when you are done reading, you must call `is_overflowed` to ensure that there were no out of bounds reads"
+            );
+        }
     }
 }
 
