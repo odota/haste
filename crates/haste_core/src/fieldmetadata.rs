@@ -254,8 +254,9 @@ fn visit_array(
                 // NOTE: it seems like this was changed from array to vec, see
                 // https://github.com/SteamDatabase/GameTracking-CS2/blob/6b3bf6ad44266e3ee4440a0b9b2fee1268812840/game/core/tools/demoinfo2/demoinfo2.txt#L160
                 // TODO: test ability draft game
+                "MAX_ITEM_STOCKS" => Ok(8),
                 "MAX_ABILITY_DRAFT_ABILITIES" => Ok(48),
-                "DOTA_ABILITY_DRAFT_HEROES_PER_GAME" => Ok(10),
+                "DOTA_ABILITY_DRAFT_HEROES_PER_GAME" => Ok(12),
                 _ => Err(FieldMetadataError::UnknownArrayLengthIdent(path.to_owned())),
             }
         }

@@ -247,13 +247,9 @@ impl FlattenedSerializer {
 
     #[inline(always)]
     pub(crate) unsafe fn get_child_unchecked(&self, index: usize) -> &FlattenedSerializerField {
-        debug_assert!(
-            self.fields.get(index).is_some(),
-            "field at index {} is missing",
-            index,
-        );
-
-        self.fields.get_unchecked(index)
+        self.fields
+            .get(index)
+            .unwrap_or_else(|| panic!("field at index {index} is missing (len {})", self.fields.len()))
     }
 
     // NOTE: using this method can hurt performance when used in critical code
