@@ -367,6 +367,7 @@ impl<D: DemoStream, V: Visitor> Parser<D, V> {
             let size = br.read_uvarint32() as usize;
 
             if size > self.buf.len() || size.saturating_mul(8) > br.num_bits_left() {
+                let _ = br.is_overflowed();
                 anyhow::bail!(
                     "corrupt packet size {size} (bits left: {}, max buf: {})",
                     br.num_bits_left(),
