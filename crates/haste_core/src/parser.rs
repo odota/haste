@@ -526,6 +526,12 @@ impl<D: DemoStream, V: Visitor> Parser<D, V> {
                     self.visitor.on_entity(&self.ctx, delta_header, &entity)?;
                 }
                 DeltaHeader::UPDATE => {
+                    if msg.has_pvs_vis_bits() != 0 {
+                        let pvs = br.read_ubit64(2);
+                        if (pvs & 0x01) != 0 {
+                            continue;
+                        }
+                    }
                     let entity = unsafe {
                         let entity = self.ctx.entities.handle_update_unchecked(
                             entity_index,
