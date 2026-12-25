@@ -49,6 +49,14 @@ pub fn ehandle_to_index(handle: u32) -> i32 {
     (handle & ((1 << MAX_EDICT_BITS) - 1)) as i32
 }
 
+pub fn ehandle_to_serial(handle: u32) -> u32 {
+    handle >> MAX_EDICT_BITS
+}
+
+pub fn index_and_serial_to_ehandle(index: i32, serial: u32) -> u32 {
+    (serial << MAX_EDICT_BITS) | (index as u32)
+}
+
 // TODO(blukai): investigate this (from public/basehandle.h):
 // > The low NUM_SERIAL_BITS hold the index. If this value is less than MAX_EDICTS, then the entity is networkable.
 // > The high NUM_SERIAL_NUM_BITS bits are the serial number.
@@ -215,6 +223,7 @@ struct EntityField {
 #[derive(Debug, Clone)]
 pub struct Entity {
     index: i32,
+    serial: u32,
     fields: NoHashMap<u64, EntityField>,
     serializer: Rc<FlattenedSerializer>,
 }
@@ -377,6 +386,14 @@ impl Entity {
     pub fn index(&self) -> i32 {
         self.index
     }
+
+    pub fn serial(&self) -> u32 {
+        self.serial
+    }
+
+    pub fn ehandle(&self) -> u32 {
+        index_and_serial_to_ehandle(self.index, self.serial)
+    }
 }
 
 #[derive(Debug)]
@@ -423,7 +440,7 @@ impl EntityContainer {
         serializers: &FlattenedSerializerContainer,
     ) -> Result<&Entity, BitReaderOverflowError> {
         let class_id = br.read_ubit64(entity_classes.bits) as i32;
-        let _serial = br.read_ubit64(NUM_SERIAL_NUM_BITS as usize);
+        let serial = br.read_ubit64(NUM_SERIAL_NUM_BITS as usize) as u32;
         let _unknown = br.read_uvarint32();
 
         let class_info = unsafe { entity_classes.by_id_unckecked(class_id) };
@@ -434,11 +451,13 @@ impl EntityContainer {
             hash_map::Entry::Occupied(oe) => {
                 let mut entity = oe.get().clone();
                 entity.index = index;
+                entity.serial = serial;
                 entity
             }
             hash_map::Entry::Vacant(ve) => {
                 let mut entity = Entity {
                     index,
+                    serial,
                     fields: NoHashMap::with_capacity_and_hasher(
                         serializer.fields.len(),
                         BuildHasherDefault::default(),
@@ -506,6 +525,14 @@ impl EntityContainer {
 
     pub fn get(&self, index: &i32) -> Option<&Entity> {
         self.entities.get(index)
+    }
+
+    pub fn get_by_ehandle(&self, handle: u32) -> Option<&Entity> {
+        if !is_ehandle_valid(handle) {
+            return None;
+        }
+        let index = ehandle_to_index(handle);
+        self.entities.get(&index).filter(|e| e.ehandle() == handle)
     }
 
     pub fn iter_baselines(&self) -> impl Iterator<Item = (&i32, &Entity)> {
